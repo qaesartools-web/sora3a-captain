@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 Uri u = req.getUrl();
                 String scheme = u.getScheme() == null ? "" : u.getScheme();
-                if (("https".equals(scheme) || "http".equals(scheme)) && HOST.equals(u.getHost())) return false;
+                if ("https".equals(scheme) && HOST.equals(u.getHost())) return false;   // https بس: صفحة http ممكن تنزوّر بالشبكة وتوصل لجسر التطبيق
                 openExternal(u); // اتصال، واتساب، الخريطة… تفتح بتطبيقاتها
                 return true;
             }
