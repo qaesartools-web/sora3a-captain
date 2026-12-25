@@ -43,6 +43,14 @@ public class MainActivity extends Activity {
     private GeolocationPermissions.Callback geoCallback;
     private String geoOrigin;
     private boolean tokenWanted = false;
+    private static java.lang.ref.WeakReference<MainActivity> live = new java.lang.ref.WeakReference<>(null);
+
+    // وصل إشعار طلب والتطبيق مفتوح أو بالخلفية: نبلّغ الصفحة
+    static void orderPushed() {
+        MainActivity a = live.get();
+        if (a == null || a.isDestroyed()) return;
+        a.runOnUiThread(() -> { if (a.web != null) a.web.evaluateJavascript("window.__soraPush&&window.__soraPush()", null); });
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -50,6 +58,7 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         handleRingIntent(getIntent());
         web = new WebView(this);
+        live = new java.lang.ref.WeakReference<>(this);
         setContentView(web);
 
         WebSettings s = web.getSettings();
@@ -229,6 +238,14 @@ public class MainActivity extends Activity {
     class Bridge {
         @JavascriptInterface
         public void requestToken() { runOnUiThread(MainActivity.this::startTokenFlow); }
+
+        // الطلبات اللي وصلت بالإشعارات (آخر ١٠ دقايق): [{o: الطلب, at: وقت الوصول}]
+        @JavascriptInterface
+        public String pushed() { return PushService.kept(MainActivity.this); }
+
+        // الطلب انقبل أو انرفض أو انأخذ: ما نعرضه من جديد
+        @JavascriptInterface
+        public void orderDone(String id) { if (id != null) PushService.done(MainActivity.this, id); }
 
         @JavascriptInterface
         public String version() { return BuildConfig.VERSION_NAME; }
