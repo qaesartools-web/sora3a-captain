@@ -16,6 +16,7 @@ import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -80,6 +81,12 @@ public class MainActivity extends Activity {
                 openExternal(u); // اتصال، واتساب، الخريطة… تفتح بتطبيقاتها
                 return true;
             }
+
+            // ماكو نت وماكو نسخة محفوظة (أول تشغيل): صفحة تعيد المحاولة وحدها بدل صفحة خطأ المتصفح
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
+                if (req.isForMainFrame()) v.loadDataWithBaseURL(null, OFFLINE, "text/html", "utf-8", null);
+            }
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -108,9 +115,17 @@ public class MainActivity extends Activity {
             }
         });
 
-        if (state != null) web.restoreState(state);
-        else web.loadUrl(BuildConfig.START_URL);
+        // الرجوع لصفحة محفوظة: بس إذا كانت صفحة التطبيق (صفحة «ماكو نت» ما ترجع)
+        android.webkit.WebBackForwardList back = state == null ? null : web.restoreState(state);
+        String was = back == null || back.getCurrentItem() == null ? null : back.getCurrentItem().getUrl();
+        if (was == null || !was.startsWith("https://" + HOST + "/")) web.loadUrl(BuildConfig.START_URL);
     }
+
+    private static final String OFFLINE = "<html dir=rtl><meta name=viewport content='width=device-width'><body style='margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#0B1220;color:#EEF2F7;font-family:sans-serif;text-align:center'>"
+        + "<div style='padding:24px'><div style='font-size:52px'>📶</div><h2>ماكو نت هسه</h2>"
+        + "<p style='color:#A9B5C6;line-height:1.8'>أول تشغيل لتطبيق الكابتن يحتاج إنترنت حتى ينحفظ بالتلفون.<br>بعدها ينفتح حتى لو انقطع النت — ونعيد المحاولة وحدنا.</p>"
+        + "<button style='font-size:18px;padding:12px 28px;border:0;border-radius:14px;background:#16A34A;color:#fff' onclick=\"location.href='" + BuildConfig.START_URL + "'\">🔄 إعادة المحاولة</button>"
+        + "</div><script>setTimeout(function(){location.href='" + BuildConfig.START_URL + "'},10000)</script></body></html>";
 
     @Override
     protected void onNewIntent(Intent intent) {
@@ -148,7 +163,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
+        // ما نرجع لصفحة «ماكو نت» القديمة
+        android.webkit.WebBackForwardList l = web.copyBackForwardList();
+        int i = l.getCurrentIndex();
+        if (i > 0 && String.valueOf(l.getItemAtIndex(i - 1).getUrl()).startsWith("https://")) web.goBack();
         else moveTaskToBack(true); // يبقى شغّال بالخلفية
     }
 
