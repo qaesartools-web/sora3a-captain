@@ -39,6 +39,7 @@ public class MainActivity extends Activity {
     private static final int REQ_NOTIF = 1, REQ_LOCATION = 2, REQ_FILE = 3;
 
     private WebView web;
+    private volatile String pageUrl = "";   // الصفحة المفتوحة (دوال الجسر بخيط ثاني ما تكدر تسأل المتصفح)
     private ValueCallback<Uri[]> fileCallback;
     private Uri photoUri;
     private GeolocationPermissions.Callback geoCallback;
@@ -71,8 +72,11 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setUserAgentString(s.getUserAgentString() + " SoraCaptainApp/" + BuildConfig.VERSION_NAME);
         web.addJavascriptInterface(new Bridge(), "SoraNative");
+        web.addJavascriptInterface(new Remote(this, web, () -> pageUrl.startsWith("https://" + HOST + "/")), "SoraRemote");   // غرفة المطعم بالبرج
 
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap icon) { pageUrl = url == null ? "" : url; }
+            @Override public void doUpdateVisitedHistory(WebView v, String url, boolean reload) { pageUrl = url == null ? "" : url; }
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 Uri u = req.getUrl();
