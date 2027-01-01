@@ -256,6 +256,19 @@ public class MainActivity extends Activity {
         }
     }
 
+    // توفير البطارية يسكّر التطبيق بالخلفية ببعض التلفونات: نسأل الكابتن مرة وحدة يستثنيه
+    private boolean batteryAsked = false;
+    private void askBattery() {
+        if (Build.VERSION.SDK_INT < 23 || batteryAsked || !inForeground) return;
+        batteryAsked = true;
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+        android.content.SharedPreferences p = getSharedPreferences("push", MODE_PRIVATE);
+        if (pm == null || pm.isIgnoringBatteryOptimizations(getPackageName()) || p.getInt("batAsked", 0) >= 2) return;
+        p.edit().putInt("batAsked", p.getInt("batAsked", 0) + 1).apply();
+        try { startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))); }
+        catch (Exception ignored) {}
+    }
+
     // ── الجسر بين الصفحة والتطبيق ──
     class Bridge {
         @JavascriptInterface
@@ -268,6 +281,14 @@ public class MainActivity extends Activity {
         // الطلب انقبل أو انرفض أو انأخذ: ما نعرضه من جديد
         @JavascriptInterface
         public void orderDone(String id) { if (id != null) PushService.done(MainActivity.this, id); }
+
+        // الخط المباشر (LineService): {"url","key"} أول ما الكابتن يصير متاح، وفارغ من يطلع أو يصير غير متاح
+        @JavascriptInterface
+        public void line(String json) {
+            if (!pageUrl.startsWith("https://" + HOST + "/")) return;
+            LineService.set(MainActivity.this, json);
+            if (json != null && !json.isEmpty()) runOnUiThread(MainActivity.this::askBattery);
+        }
 
         @JavascriptInterface
         public String version() { return BuildConfig.VERSION_NAME; }

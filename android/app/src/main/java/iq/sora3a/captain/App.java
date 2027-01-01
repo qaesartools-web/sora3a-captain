@@ -11,6 +11,7 @@ import com.google.firebase.FirebaseOptions;
 
 public class App extends Application {
     public static final String CHANNEL_ORDERS = "orders_ring_v2";
+    public static final String CHANNEL_LINE = "line_v1";   // «أنت متاح» — ساكت، بس يبيّن إن الطلبات توصل
 
     // نفس نغمة الطلب داخل التطبيق
     public static android.net.Uri ringUri(android.content.Context c) {
@@ -51,6 +52,10 @@ public class App extends Application {
         ch.enableLights(true);
         ch.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(ch);
+        NotificationChannel line = new NotificationChannel(CHANNEL_LINE, getString(R.string.channel_line), NotificationManager.IMPORTANCE_LOW);
+        line.setDescription(getString(R.string.channel_line_desc));
+        line.setShowBadge(false); line.setSound(null, null); line.enableVibration(false);
+        nm.createNotificationChannel(line);
         nm.deleteNotificationChannel("orders_ring_v1"); // القناة القديمة (رنة التلفون)
     }
 }

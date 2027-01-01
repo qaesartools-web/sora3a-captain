@@ -2,4 +2,8 @@
     <string name="app_name">سرعة - الكابتن</string>
     <string name="channel_orders">طلبات التوصيل</string>
     <string name="channel_orders_desc">رنة طويلة لكل طلب توصيل جديد</string>
+    <string name="channel_line">أنت متاح للطلبات</string>
+    <string name="channel_line_desc">إشعار ساكت يبقى طول ما أنت متاح — يخلي الطلب يوصلك حتى والنت ضعيف والتطبيق مسكّر</string>
+    <string name="line_title">🟢 أنت متاح</string>
+    <string name="line_text">أي طلب جديد يرن عندك حتى والتطبيق مسكّر</string>
 </resources>
